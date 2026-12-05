@@ -2190,7 +2190,7 @@
         saga_infinity: "The Infinity Saga",
         saga_multiverse: "The Multiverse Saga",
         see_all: (n) => `See all ${n} movies →`,
-        doomsday_kicker: "Marvel Studios · Our screening: Dec 16 · 11:00 AM",
+        doomsday_kicker: "Marvel Studios · Our screening: Dec 16 · 11:30 AM",
         doomsday_out: "Marvel Studios · Now in theaters",
         doomsday_cta: (n) => `🔥 Start the Road to Doomsday · ${n} movies`,
         doomsday_badge: (d) => `⏳ ${d} ${d === 1 ? "day" : "days"} to Doomsday`,
@@ -2290,7 +2290,7 @@
         saga_infinity: "La Saga del Infinito",
         saga_multiverse: "La Saga del Multiverso",
         see_all: (n) => `Ver las ${n} películas →`,
-        doomsday_kicker: "Marvel Studios · Nuestra función: 16 de dic · 11:00 AM",
+        doomsday_kicker: "Marvel Studios · Nuestra función: 16 de dic · 11:30 AM",
         doomsday_out: "Marvel Studios · Ya en cines",
         doomsday_cta: (n) => `🔥 Empieza el Camino a Doomsday · ${n} películas`,
         doomsday_badge: (d) => `⏳ Doomsday en ${d} ${d === 1 ? "día" : "días"}`,
@@ -2845,8 +2845,8 @@
     // Hubs: a collection whose page shows smaller collections (cards) instead of a long
     // list of movies. A section either lists movies by id, in watch order and from any
     // collection, or filters the hub's own movies.
-    // Our screening: Dec 16, 2026 at 11:00 AM Guatemala time (UTC-6, no daylight saving).
-    const DOOMSDAY_DATE = new Date("2026-12-16T11:00:00-06:00");
+    // Our screening: Dec 16, 2026 at 11:30 AM Guatemala time (UTC-6, no daylight saving).
+    const DOOMSDAY_DATE = new Date("2026-12-16T11:30:00-06:00");
     const DOOMSDAY_BACKDROP = "https://image.tmdb.org/t/p/w1280/rObL4of4eFA8yWaN9pRFo9aOVNi.jpg";
     const DOOMSDAY_POSTER = "https://image.tmdb.org/t/p/w500/1zqWkLwC1zLBBBtIWzmkmWeMWnT.jpg";
     const daysUntil = (date) => Math.ceil((date - Date.now()) / 86400000);
