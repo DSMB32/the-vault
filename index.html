@@ -2367,8 +2367,8 @@
     // NOTE: a movie's `id` is derived from title + year and is what ballots are stored under in Firebase.
     // If you rename a title, give it an explicit `id` with the old value so existing votes keep working.
     const rawMovies = [
-      { title: "Batman Begins", year: 2005, tag: "Scope", audio: "5.1 Surround", saga: "The Dark Knight", trailer: "neY2xVmOfUM" },
-      { title: "The Dark Knight", year: 2008, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "The Dark Knight", trailer: "EXeTwQWrcwY", audioTags: ["EN", "ES"] },
+      { title: "Batman Begins", year: 2005, tag: "Scope", audio: "5.1 Surround", saga: "The Dark Knight" },
+      { title: "The Dark Knight", year: 2008, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "The Dark Knight", audioTags: ["EN", "ES"] },
       { title: "The Dark Knight Rises", year: 2012, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "The Dark Knight" },
 
       { title: "Following", year: 1998, tag: "HAR", audio: "5.1 Surround (Criterion)", saga: "Christopher Nolan" },
@@ -2951,7 +2951,7 @@
     const TMDB_KEY = "15d2ea6d0dc1d476efbca3eba2b9bbfb";
     const TMDB_API = "https://api.themoviedb.org/3";
     const POSTER_CACHE_KEY = "vault_poster_cache_v3";
-    const TRAILER_CACHE_KEY = "vault_trailer_cache_v5";
+    const TRAILER_CACHE_KEY = "vault_trailer_cache_v6";
     const DETAILS_CACHE_KEY = "vault_details_cache_v1";
     const DETAILS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
     const posterCache = store.json(POSTER_CACHE_KEY);
@@ -3097,7 +3097,7 @@
 
     function scoreVideo(v) {
       let score = 0; const name = (v.name || "").toLowerCase();
-      const badWords = ["promo", "teaser", "tv spot", "clip", "featurette", "behind the scenes", "preview", "sneak peek"];
+      const badWords = ["promo", "teaser", "tv spot", "clip", "featurette", "behind the scenes", "preview", "sneak peek", "audio descri", "re-release", "encore", "interview", "recap", "reaction"];
       for (const word of badWords) { if (name.includes(word)) return -5000; }
       if (v.type === "Trailer") score += 500;
       if (v.official === true) score += 250;
@@ -3170,7 +3170,205 @@
       });
     }
 
+    // Hand-checked YouTube trailers: [English, Spanish]. Spanish is the Latin American dub when
+    // one exists, then a Spain dub, then a Spanish-subtitled trailer; null plays the English one
+    // with Spanish captions. New titles fall back to TMDB until they're added here.
+    const TRAILERS = {
+      "batman_begins_2005": ["neY2xVmOfUM", "BUt97Dv0y9E"],
+      "the_dark_knight_2008": ["EXeTwQWrcwY", "k6WN4SWK2Zw"],
+      "the_dark_knight_rises_2012": ["J9DlV9qwtF0", "c_BZOsbX3MI"],
+      "following_1998": ["62TTN6gD2So", "Rnkpf0ntJe0"],
+      "memento_2000": ["Wyc9TpJxf4A", "ThcEXfC82ew"],
+      "insomnia_2002": ["wo34nBHM5sg", "SOfPk21CzjE"],
+      "the_prestige_2006": ["ijXruSzfGEc", "7hn72YKKxt8"],
+      "inception_2010": ["YoHD9XEInc0", "1sACBjZ_2aE"],
+      "interstellar_2014": ["LY19rHKAaAg", "oUhdEmztS8A"],
+      "dunkirk_2017": ["T7O7BtBnsG4", "DXmGCzJNhPQ"],
+      "tenet_2020": ["Q89uxfsMfWs", "eZXnSVUif60"],
+      "oppenheimer_2023": ["bK6ldnjE3Y0", "gMPEbJQun68"],
+      "the_odyssey_2026": ["Mzw2ttJD2qQ", "jva30Y8z8YY"],
+      "iron_man_2008": ["8ugaeA-nMTc", "sXfE_C2oOsw"],
+      "the_incredible_hulk_2008": ["dz6eBeW19Lg", "IHuZkHoqTBk"],
+      "iron_man_2_2010": ["BoohRoVA9WQ", "WImFjGNJRoM"],
+      "thor_2011": ["uHBnrJowBZE", "wJ_EqaTvTa4"],
+      "captain_america_the_first_avenger_2011": ["W4DlMggBPvc", "VsUjjLNUBJs"],
+      "the_avengers_2012": ["hIR8Ar-Z4hw", "yNXfOOL8824"],
+      "iron_man_3_2013": ["YLorLVa95Xo", "MPwsK6CI4dQ"],
+      "thor_the_dark_world_2013": ["npvJ9FTgZbM", "_87P6WrC8C0"],
+      "captain_america_the_winter_soldier_2014": ["tbayiPxkUMM", "EsbUZQUBsx8"],
+      "guardians_of_the_galaxy_2014": ["d96cjJhvlMA", "qdIuXCfUKM8"],
+      "avengers_age_of_ultron_2015": ["JAUoeqvedMo", "DMFBm_lp4rU"],
+      "ant_man_2015": ["pWdKf3MneyI", "42h1BHPf0ag"],
+      "captain_america_civil_war_2016": ["dKrVegVI0Us", "DO3Bjg17a0I"],
+      "doctor_strange_2016": ["HSzx-zryEgM", "AXVOL-XNS1w"],
+      "guardians_of_the_galaxy_vol_2_2017": ["wUn05hdkhjM", "L0Xnix1wFtM"],
+      "thor_ragnarok_2017": ["ue80QwXMRHg", "sJdGfERUEQA"],
+      "ant_man_and_the_wasp_2018": ["UUkn-enk2RU", "A_VzEDKbn4E"],
+      "avengers_infinity_war_2018": ["QwievZ1Tx-8", "3xk11d9hjp0"],
+      "black_panther_2018": ["xjDjIWPwcPU", "wp_QaWgfZDc"],
+      "captain_marvel_2019": ["Z1BCujX3pw8", "sE67uodyRfI"],
+      "avengers_endgame_2019": ["TcMBFSGVi1c", "Oy_SER6dfK4"],
+      "loki_2021": ["nW948Va-l10", "KcBStos46EM"],
+      "black_widow_2021": ["ybji16u608U", "bWge6aMmgkk"],
+      "eternals_2021": ["x_me3xsvDgk", "v1EkoQV4g5c"],
+      "shang_chi_and_the_legend_of_the_ten_rings_2021": ["8YjFbMbfXaQ", "BD77EOU8N3o"],
+      "black_panther_wakanda_forever_2022": ["_Z3QKkl1WyM", "U49-CqOYoZo"],
+      "doctor_strange_in_the_multiverse_of_madness_2022": ["aWzlQ2N6qqg", "KREBGtEeW9U"],
+      "thor_love_and_thunder_2022": ["Go8nTmfrQd8", "V9BKkjkA4qo"],
+      "ant_man_and_the_wasp_quantumania_2023": ["ZlNFpri-Y40", "H2sqzg2HsQo"],
+      "guardians_of_the_galaxy_vol_3_2023": ["u3V5KDHRQvk", "5zCs5LT0HaY"],
+      "the_marvels_2023": ["wS_qbDztgVY", "IBgX2KIpC1c"],
+      "captain_america_brave_new_world_2025": ["1pHDWnXmK7Y", "RXoqRPP-y5c"],
+      "thunderbolts_2025": ["-sAOWhvheK8", "N1GAypxl3XE"],
+      "the_fantastic_four_first_steps_2025": ["pAsmrKyMqaA", "waf9snfaUFw"],
+      "avengers_endgame_encore_2026": ["L2NAh3CIdig", "Oy_SER6dfK4"],
+      "spider_man_2002": ["t06RUxPbp_c", "qMXePvDXTwI"],
+      "spider_man_2_2004": ["3jBFwltrxJw", "0EhKGAfNBBw"],
+      "spider_man_3_2007": ["e5wUilOeOmg", "IK2IOPm9FaU"],
+      "the_amazing_spider_man_2012": ["-tnxzJ0SSOw", "5zvE8JktZuU"],
+      "the_amazing_spider_man_2_2014": ["nbp3Ra3Yp74", "U7vjPGJ8THU"],
+      "spider_man_homecoming_2017": ["xEvV3OsE2WM", "5sVGcGJ2XTE"],
+      "spider_man_far_from_home_2019": ["LFoz8ZJWmPs", "GNbfQKcHHqw"],
+      "spider_man_no_way_home_2021": ["JfVOs4VSpmA", "aIONNnhkonQ"],
+      "spider_man_brand_new_day_2026": ["8TZMtslA3UY", "pqLSLoDkZWE"],
+      "spider_man_into_the_spider_verse_2018": ["tg52up16eq0", "JvNJdaaVckM"],
+      "spider_man_across_the_spider_verse_2023": ["shW9i6k8cB0", "oFljKKqw8AI"],
+      "x_men_2000": ["VNxwlx6etXI", "bTNIXcW0_j0"],
+      "x2_x_men_united_2003": ["KjzPi5hfv9c", "PZBhtsu9zdo"],
+      "x_men_the_last_stand_2006": ["X8ozc_dQprk", "5eXavA2W3Pw"],
+      "x_men_origins_wolverine_2009": ["kd6zYnHwQWA", "dzqFOzBKvSk"],
+      "x_men_first_class_2011": ["kyQKi5-k0UU", "JU0cpgGbaAg"],
+      "the_wolverine_2013": ["u1VCP3O8wG0", "EMA7_bZfPfA"],
+      "x_men_days_of_future_past_2014": ["gsjtg7m1MMM", "QvTUPwJQXiE"],
+      "deadpool_2016": ["9vN6DHB6bJc", "0JnRdfiUMa8"],
+      "x_men_apocalypse_2016": ["PfBVIHgQbYk", "lRRHaahnUSo"],
+      "logan_2017": ["RH3OxVFvTeg", "atu1yOOXIz0"],
+      "deadpool_2_2018": ["20bpjtCbCz0", "APtoEqKgHzs"],
+      "dark_phoenix_2019": ["1-q8C_c-nlM", "-8w6hf3SiQs"],
+      "deadpool_wolverine_2024": ["73_1biulkYk", "UzFZR2dRsSY"],
+      "venom_2018": ["xLCn88bfW1o", "Ay5afH6Ma8k"],
+      "venom_let_there_be_carnage_2021": ["-FmWuCgJmxo", "knDOL6WteIY"],
+      "morbius_2022": ["oZ6iiRrz1SY", "rc1wBQbmRbY"],
+      "madame_web_2024": ["s_76M4c4LTo", "gp9F_C9W_eE"],
+      "venom_the_last_dance_2024": ["__2bjWbetsA", "6Z7t08pyx7U"],
+      "kraven_the_hunter_2024": ["hR1-ihzff3I", "WqJqTaGDPPA"],
+      "man_of_steel_2013": ["NlOF03DUoWc", "oIGKOfL2XxI"],
+      "batman_v_superman_dawn_of_justice_2016": ["fis-9Zqu2Ro", "6Zqzb9wOF3M"],
+      "wonder_woman_2017": ["1Q8fG0TtVAY", "YttQUY-EWo8"],
+      "justice_league_2017": ["3cxixDgHUYw", "txhLxl7OkCU"],
+      "aquaman_2018": ["WDkg3h8PCVU", "LS7qSSjSmjw"],
+      "joker_2019": ["zAGVQLHvwOY", "GNeTCdKghOM"],
+      "shazam_2019": ["uilJZZ_iVwY", "HSLVuoxF_s0"],
+      "wonder_woman_1984_2020": ["sfM7_JLk-84", "IT7pteuTlRs"],
+      "the_suicide_squad_2021": ["jz1FrtMIh5c", "kESwlrWnvds"],
+      "zack_snyder_s_justice_league_2021": ["ZrdQSAX2kyw", "UWIviLQbvGo"],
+      "the_batman_2022": ["mqqft2x_Aa4", "HwOnqQw9nR0"],
+      "the_flash_2023": ["r51cYVZWKdY", "J6VNel82OEs"],
+      "aquaman_and_the_lost_kingdom_2023": ["UGc5Tzz19UY", "M8W_y0mmJEc"],
+      "joker_folie_deux_2024": ["_OKAwz2MsJs", "spAv-FNhOvA"],
+      "superman_2025": ["Ox8ZLF6cGM0", "0X_kBulSMjQ"],
+      "supergirl_2026": ["s1-pfiVMKAs", "S2JsnctozH4"],
+      "tron_1982": ["EtyHX7z8fi8", null],
+      "tron_legacy_2010": ["m9CTGwEZiPk", "3pQY59uToLo"],
+      "tron_ares_2025": ["YShVEXb7-ic", "zvahPW14Qos"],
+      "transformers_2007": ["CbX_SIz_9fk", "La9bKt74_nM"],
+      "transformers_revenge_of_the_fallen_2009": ["fnXzKwUgDhg", "BrdXb_V8gZM"],
+      "transformers_dark_of_the_moon_2011": ["XeUtb5L9iNE", "QNif1p2YSAI"],
+      "transformers_age_of_extinction_2014": ["S30VkLn5a2o", "7vLvIR-WIMo"],
+      "transformers_the_last_knight_2017": ["6Vtf0MszgP8", "Wi2mblCk9Q4"],
+      "bumblebee_2018": ["lcwmDAYt22k", "FUqAEmcMa1k"],
+      "transformers_rise_of_the_beasts_2023": ["itnqEauWQZM", "NjBGzJ5FFmI"],
+      "the_terminator_1984": ["nGrW-OR2uDk", "d0F7GBzCyU4"],
+      "terminator_2_judgment_day_1991": ["CRRlbK5w8AE", "QNxZuYcIG8A"],
+      "terminator_3_rise_of_the_machines_2003": ["ysQizA7Una8", "50SlQtoLSaU"],
+      "terminator_salvation_2009": ["dayIedrLq_U", "9rB1yCvVu-E"],
+      "terminator_genisys_2015": ["Dx3ShEjUId0", "n7wvaDfa7Wc"],
+      "terminator_dark_fate_2019": ["oxy8udgWRmo", "Z3JW9gnuR0M"],
+      "the_hunger_games_2012": ["mfmrPu43DF8", "XTOoPtRecC0"],
+      "the_hunger_games_catching_fire_2013": ["MkvUNfySGQU", "wTwabD43r2w"],
+      "the_hunger_games_mockingjay_part_1_2014": ["C_Tsj_wTJkQ", "3AuMlTD46tg"],
+      "the_hunger_games_mockingjay_part_2_2015": ["SoKIqLEGhI0", "XLZkXoub4XI"],
+      "the_hunger_games_ballad_of_songbirds_snakes_2023": ["RDE6Uz73A7g", "jUvV4DdUZdQ"],
+      "the_matrix_1999": ["tGgCqGm_6Hs", "OM0tSTEQCQA"],
+      "the_matrix_reloaded_2003": ["zmYE3tg26Qc", "g8NyRVIMUaQ"],
+      "the_matrix_revolutions_2003": ["hMbexEPAOQI", "pc1IhO2szrc"],
+      "the_matrix_resurrections_2021": ["9ix7TUGVYIo", "-eBkDKtbpAs"],
+      "the_lord_of_the_rings_the_fellowship_of_the_ring_2001": ["V75dMMIW2B4", "3GJp6p_mgPo"],
+      "the_lord_of_the_rings_the_two_towers_extended_2002": ["Y4neBR0h39c", "yZLxtW7qq48"],
+      "the_lord_of_the_rings_the_return_of_the_king_extended_2003": ["KOQSQaGgJxs", "mZYms2vsm2Y"],
+      "the_hobbit_an_unexpected_journey_2012": ["SDnYMbYB-nU", "wNHBlZCkKA8"],
+      "the_hobbit_the_desolation_of_smaug_2013": ["Os1G8RtqY2c", "H6kSXn6bfP4"],
+      "the_hobbit_the_battle_of_the_five_armies_2014": ["Y6Fv5StfAxA", "vGNvqrx_IGg"],
+      "the_maze_runner_2014": ["3b946aGm0zs", "KNYPRt6SfrE"],
+      "maze_runner_the_scorch_trials_2015": ["SDofO3P2HpE", "nESgSY95zD0"],
+      "maze_runner_the_death_cure_2018": ["S_9OSktlm6s", "9KfGomlty0A"],
+      "a_quiet_place_2018": ["WR7cc5t7tv8", "qI-IaB14X-4"],
+      "a_quiet_place_part_ii_2020": ["XEMwSdne6UE", "SiWQhpULFRM"],
+      "a_quiet_place_day_one_2024": ["gjx-iHGXk9Q", "G6x44coQzRo"],
+      "dune_part_one_2021": ["n9xhJrPXop4", "GooZSRSWdLQ"],
+      "dune_part_two_2024": ["U2Qp5pL3ovA", "cvqiYcjKzqs"],
+      "top_gun_1986": ["ArOMXELHiLw", "o7wMB_LE2SQ"],
+      "top_gun_maverick_2022": ["giXco2jaZ_4", "1w2P46uub7M"],
+      "mission_impossible_1996": ["L8Pbjh4EZRk", "JmCYc78KUs0"],
+      "mission_impossible_2_2000": ["hSPtsCQq52k", "jfn2kB7rf2A"],
+      "mission_impossible_iii_2006": ["4oVva0muTE8", "3iCoDJaFPOA"],
+      "mission_impossible_ghost_protocol_2011": ["7wkih9Yvxq0", "c4igfvSuQsc"],
+      "mission_impossible_rogue_nation_2015": ["F-qBD17wwrQ", "0GkV1cCZ1AQ"],
+      "mission_impossible_fallout_2018": ["XiHiW4N7-bo", "SJoX4n_VPpI"],
+      "mission_impossible_dead_reckoning_part_one_2023": ["avz06PDqDbM", "mJ0Q5xdLOVc"],
+      "mission_impossible_the_final_reckoning_2025": ["fsQgc9pCyDU", "cPaEof1KJDg"],
+      "avatar_extended_2009": ["5PSNL1qE6VY", "kbA9TfGphOI"],
+      "avatar_the_way_of_water_2022": ["d9MyW72ELq0", "jfpy1EVs1sE"],
+      "avatar_fire_and_ash_2025": ["nb_fFj_0rq8", "lhLsr9S3bgQ"],
+      "twilight_2008": ["uxjNDE2fMjI", "n6EfI7V-rqM"],
+      "the_twilight_saga_new_moon_2009": ["q58iQSHhZGg", "3A8KfERPQUk"],
+      "the_twilight_saga_eclipse_2010": ["hZxJzhIPTTg", "I1_3xCHJ0wk"],
+      "the_twilight_saga_breaking_dawn_part_1_2011": ["PQNLfo-SOR4", "nIwwa40GPQw"],
+      "the_twilight_saga_breaking_dawn_part_2_2012": ["bUXjqQ4GKRg", "t4vLI6HVUhE"],
+      "back_to_the_future_1985": ["WRrCVyT09ow", "azk_NQS2X9M"],
+      "back_to_the_future_part_ii_1989": ["MdENmefJRpw", "wryv3ZdDYhI"],
+      "back_to_the_future_part_iii_1990": ["3C8c3EoEfw4", "nANuTWhetwg"],
+      "home_alone_1990": ["jEDaVHmw7r4", "ovsDEvL-hw8"],
+      "home_alone_2_lost_in_new_york_1992": ["k0kJieJ1k6k", "Mw-VCVEmKhE"],
+      "mickey_s_twice_upon_a_christmas_2004": ["u_3lbGK8hoU", "BiZ3SK81lt0"],
+      "the_polar_express_2004": ["eHvSH2EoLLc", "k9FnD5j7t_k"],
+      "arthur_christmas_2011": ["7tk-WZSqIGQ", "tjUaDgiS-UU"],
+      "aliens_special_edition_1986": ["Ahi3JNdCD2U", "OE5mUBN_NXs"],
+      "jurassic_park_1993": ["bx46tthKXmc", "dLDkNge_AhE"],
+      "real_steel_2011": ["obYuPJH2oTE", "4xrGpuF9pT0"],
+      "oblivion_2013": ["tx6_JMDFfWI", "csHwT5_zjTQ"],
+      "pacific_rim_2013": ["A85EtOalcsM", "T7vRutKOblI"],
+      "star_trek_into_darkness_2013": ["RJ1qOs7jkIQ", "Ji-L35_u-Lw"],
+      "star_wars_the_force_awakens_2015": ["sGbxmsDFVnE", "gdh4iyWBAj0"],
+      "arrival_2016": ["7W1m5ER3I1Y", "raCzZN4SVsY"],
+      "stranger_things_2016": ["b9EkMc79ZSU", "8XFCGvzbJS0"],
+      "blade_runner_2049_2017": ["gCcx85zbxz4", "PkqHVGFAhbU"],
+      "alita_battle_angel_2019": ["puKWa8hrvA8", "VwCWrqyJ9-E"],
+      "nope_2022": ["In8fuzj3gck", "jWSrUr0YXys"],
+      "project_hail_mary_2026": ["5VYsnngkS_U", "448usLAnZr4"],
+      "the_dog_stars_2026": ["-xSxaE1ClEE", "8E1pkrmZQ0o"],
+      "saving_private_ryan_1998": ["RYExstiQlLc", "x5s8cXfYQZk"],
+      "the_hurt_locker_2008": ["4mgWq9wZs2o", "kopQbcWqN4c"],
+      "american_sniper_2014": ["5bP1f_1o-zo", "2q8BLxzVL34"],
+      "sully_2016": ["mjKEXxO2KNE", "IAELRA0eW3A"],
+      "hacksaw_ridge_2016": ["s2-1hz1juBI", "xeeZmeFy5n0"],
+      "first_man_2018": ["TVowQ4LgwLk", "YRGmmvfCK9M"],
+      "civil_war_2024": ["cA4wVhs3HC0", "8CtLpafWwDk"],
+      "michael_2026": ["mbtgEE6rkxw", "ZqR3YD1Jl74"],
+      "titanic_1997": ["CHekzSiZjrY", "czBqH1sQV5E"],
+      "gladiator_2000": ["P5ieIbInFpg", "nx9c0SeGy3k"],
+      "drumline_2002": ["PSki9bBcQh4", null],
+      "pride_prejudice_2005": ["Ur_DIHs92NM", "Q3qnmGXf-9w"],
+      "kill_bill_the_whole_bloody_affair_2011": ["-SzkFgEqB6Y", "mFjlc2wiPNw"],
+      "skyfall_2012": ["6kw1UVovByw", "UbC7iRA_O3g"],
+      "sinners_2025": ["7joulECTx_U", "tkLWFIJENMk"],
+    };
+
+    const spanishTrailer = (movie) => currentLang === "es" ? TRAILERS[movie.id]?.[1] || null : null;
+
     async function fetchTrailerKey(movie) {
+      const picked = TRAILERS[movie.id];
+      if (picked) return spanishTrailer(movie) || picked[0];
       if (movie.trailer) return movie.trailer;
       if (trailerCache[movie.id]) return trailerCache[movie.id];
       await getDetails(movie);
@@ -3934,7 +4132,9 @@
       const key = await fetchTrailerKey(movie);
       if (request !== trailerRequest || trailerModal.hidden) return;
       if (key) {
-        trailerIframe.src = `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&vq=hd1080&rel=0&modestbranding=1`;
+        // In Spanish with no Spanish trailer, turn on Spanish captions on the English one.
+        const captions = currentLang === "es" && !spanishTrailer(movie) ? "&hl=es&cc_load_policy=1&cc_lang_pref=es" : "";
+        trailerIframe.src = `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&vq=hd1080&rel=0&modestbranding=1${captions}`;
       } else {
         closeTrailer();
         showToast(t().trailer_unavailable);
