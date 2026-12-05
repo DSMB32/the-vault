@@ -1277,6 +1277,55 @@
       z-index: 10;
     }
 
+    .unwatch-btn {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 11;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 0;
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .unwatch-btn:hover {
+      background: #ef4444;
+    }
+
+    body.is-admin .card.is-watched .unwatch-btn {
+      display: block;
+    }
+
+    body.is-admin .watched-badge {
+      right: 34px;
+    }
+
+    .history-tools {
+      margin-top: 0.6rem;
+    }
+
+    .btn-clear-history {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 0.4rem 0.8rem;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-clear-history:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
     .trailer-hint {
       position: absolute;
       bottom: 8px;
@@ -2239,6 +2288,13 @@
         legend_close: "Got it",
         watched: "✓ Watched",
         watched_on: (d) => `Watched ${d}`,
+        unwatch: "Remove the Watched mark",
+        unwatch_confirm: (t) => `Remove "${t}" from the history? It will show as not watched.`,
+        unwatch_done: (t) => `"${t}" is no longer marked as watched.`,
+        clear_history: "✕ Clear all watched",
+        clear_history_confirm: (n) => `Clear the whole history? ${n === 1 ? "That movie" : `All ${n} movies`} will show as not watched again.`,
+        clear_history_done: "History cleared.",
+        history_admin_note: "Admin: tap ✕ on a poster to remove one movie, or clear them all.",
         seasons: (n) => `${n} ${n === 1 ? "season" : "seasons"}`,
         tonights_movie: "🍿 TONIGHT'S MOVIE",
         tie_spin: "🎲 It's a tie! Breaking it…",
@@ -2345,6 +2401,13 @@
         legend_close: "Entendido",
         watched: "✓ Vista",
         watched_on: (d) => `Vista el ${d}`,
+        unwatch: "Quitar la marca de Vista",
+        unwatch_confirm: (t) => `¿Quitar "${t}" del historial? Aparecerá como no vista.`,
+        unwatch_done: (t) => `"${t}" ya no está marcada como vista.`,
+        clear_history: "✕ Borrar todas las vistas",
+        clear_history_confirm: (n) => `¿Borrar todo el historial? ${n === 1 ? "Esa película aparecerá como no vista" : `Las ${n} películas aparecerán como no vistas`}.`,
+        clear_history_done: "Historial borrado.",
+        history_admin_note: "Admin: toca ✕ en un póster para quitar una película, o bórralas todas.",
         seasons: (n) => `${n} ${n === 1 ? "temporada" : "temporadas"}`,
         tonights_movie: "🍿 LA PELÍCULA DE HOY",
         tie_spin: "🎲 ¡Empate! Desempatando…",
@@ -2432,7 +2495,7 @@
       { title: "Captain Marvel", year: 2019, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Marvel Cinematic Universe", phase: 3 },
       { title: "Avengers: Endgame", year: 2019, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Marvel Cinematic Universe", phase: 3, audioTags: ["EN", "ES"] },
       { title: "Loki", year: 2021, tag: "Scope", audio: "All Seasons 5.1 Surround", saga: "Marvel Cinematic Universe", phase: 4, media: "tv", audioTags: ["EN", "ES"] },
-      { title: "Black Widow", year: 2021, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Marvel Cinematic Universe", phase: 4 },
+      { title: "Black Widow", year: 2021, tag: "Scope", audio: "5.1 Dolby Atmos Surround", saga: "Marvel Cinematic Universe", phase: 4 },
       { title: "Eternals", year: 2021, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Marvel Cinematic Universe", phase: 4 },
       { title: "Shang-Chi and the Legend of the Ten Rings", year: 2021, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Marvel Cinematic Universe", phase: 4 },
       { title: "Black Panther: Wakanda Forever", year: 2022, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Marvel Cinematic Universe", phase: 4 },
@@ -2993,7 +3056,7 @@
       "nope_2022": [1.78, 2.2],
       "the_dog_stars_2026": 2.39,
       "saving_private_ryan_1998": 1.85,
-      "the_hurt_locker_2008": 1.85,
+      "the_hurt_locker_2008": 1.78,
       "american_sniper_2014": 2.39,
       "sully_2016": 1.78,
       "hacksaw_ridge_2016": 2.39,
@@ -3006,7 +3069,24 @@
       "pride_prejudice_2005": 2.35,
       "kill_bill_the_whole_bloody_affair_2011": 1.78,
       "skyfall_2012": 1.78,
-      "sinners_2025": [1.78, 2.76]
+      "sinners_2025": [1.78, 2.76],
+      "guardians_of_the_galaxy_2014": [1.78, 2.39],
+      "ant_man_2015": 1.85,
+      "thor_ragnarok_2017": [1.90, 2.39],
+      "black_widow_2021": 2.39,
+      "eternals_2021": [1.90, 2.39],
+      "ant_man_and_the_wasp_quantumania_2023": [1.90, 2.39],
+      "the_marvels_2023": [1.90, 2.39],
+      "the_fantastic_four_first_steps_2025": 1.90,
+      "spider_man_far_from_home_2019": [1.90, 2.39],
+      "x_men_days_of_future_past_2014": 1.85,
+      "justice_league_2017": 1.78,
+      "aquaman_and_the_lost_kingdom_2023": 1.78,
+      "tron_ares_2025": [1.90, 2.39],
+      "jurassic_world_2015": 2.00,
+      "jurassic_world_fallen_kingdom_2018": 2.39,
+      "jurassic_world_rebirth_2025": 2.39,
+      "project_hail_mary_2026": 1.78
     };
 
     // How much of the TV the picture covers (1 = all of it). The black bars are drawn
@@ -3772,6 +3852,7 @@
             <span class="watched-badge" hidden></span>
             <span class="trailer-hint">${tr.trailer_hint}</span>
           </button>
+          <button class="unwatch-btn" data-action="unwatch" data-id="${m.id}" title="${tr.unwatch}" aria-label="${tr.unwatch}: ${esc(titleOf(m))}">✕</button>
           <button class="specs-btn" data-action="flip" data-id="${m.id}" aria-label="${tr.specs_aria}: ${esc(titleOf(m))}">${tr.specs_btn}</button>
           </div>
           <div class="card-info">
@@ -4082,6 +4163,10 @@
       } else if (mode === "history") {
         const list = historyList();
         renderCatalog(list, (m) => [tr.watched_on(formatDate(watchedMap[m.id])), "is-watched-label"], tr.history_empty);
+        if (list.length && (adminLink || isAdmin)) {
+          sectionNote.innerHTML = `${tr.history_admin_note}<div class="history-tools"><button class="btn-clear-history" data-action="clear-history">${tr.clear_history}</button></div>`;
+          sectionNote.hidden = false;
+        }
         setTitle(tr.history, list.length);
         if (animate) replayFade(catalogContainer);
       } else {
@@ -4210,7 +4295,9 @@
 
     function applyAdminVisibility() {
       adminTools.hidden = !(adminLink || isAdmin);
+      document.body.classList.toggle("is-admin", adminLink || isAdmin);
       syncPicksSelect();
+      if (currentView === "history") renderView(false);
     }
 
     function applyStaticTexts() {
@@ -4426,6 +4513,8 @@
       else if (action === "focus") focusMovie(id);
       else if (action === "open-section") openSection(el.dataset.section);
       else if (action === "flip") flipCard(el.closest(".card"));
+      else if (action === "unwatch") clearWatched([id]);
+      else if (action === "clear-history") clearWatched(null);
     });
 
     // Tap the plot summary on a card's back to read all of it.
@@ -4753,6 +4842,20 @@
         }).catch(() => showToast(t().write_failed));
       }
     });
+
+    // Watched marks come from the history log; clearing one removes every night that movie won.
+    async function clearWatched(ids) {
+      const tr = t();
+      const keys = Object.keys(historyData || {}).filter(k => historyData[k] && (!ids || ids.includes(historyData[k].id)));
+      if (!keys.length) return;
+      const count = new Set(keys.map(k => historyData[k].id)).size;
+      const one = ids && ids.length === 1 ? titleOf(movieById[ids[0]]) : null;
+      if (!confirm(one ? tr.unwatch_confirm(one) : tr.clear_history_confirm(count))) return;
+      if (!(await ensureAdmin())) return;
+      update(ref(db), Object.fromEntries(keys.map(k => [`history/${k}`, null])))
+        .then(() => showToast(one ? tr.unwatch_done(one) : tr.clear_history_done))
+        .catch(() => showToast(tr.write_failed));
+    }
 
     adminResetBtn.addEventListener("click", async () => {
       if (!(await ensureAdmin())) return;
