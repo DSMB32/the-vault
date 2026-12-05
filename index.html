@@ -1238,6 +1238,22 @@
       border-color: var(--card-hover-border);
     }
 
+    .badge-ratio {
+      margin-left: 0.35em;
+      padding-left: 0.35em;
+      border-left: 1px solid currentColor;
+      font-weight: 700;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-num {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--accent-har);
+      font-variant-numeric: tabular-nums;
+    }
+
     .badge-har {
       background: rgba(245, 158, 11, 0.92);
       color: #000;
@@ -2208,7 +2224,13 @@
         sp_format: "Format", sp_audio: "Audio", sp_languages: "Languages", sp_runtime: "Runtime",
         sp_seasons: "Seasons", sp_episodes: "episodes", sp_released: "Released",
         lang_names: { EN: "English", ES: "Spanish" },
-        har_short: "Fills your whole TV",
+        har_short: "Fills all or almost all of your TV",
+        fit_full: "Fills your whole TV",
+        fit_most: "Almost fills your TV · thin bars top & bottom",
+        fit_pillar: "Taller than your TV · bars on the sides",
+        fit_var: "Changes during the movie · IMAX scenes fill your TV",
+        legend_ratio_title: "Aspect ratio",
+        legend_ratio: "1.78 fills a TV exactly. Higher numbers mean thicker black bars.",
         scope_short: "Widescreen, black bars top & bottom",
         picture_names: { "IMAX": "IMAX Expanded", "Open Matte": "Open Matte · extra picture top & bottom", "Native": "Native aspect ratio", "1.33:1 Full IMAX": "Full IMAX 1.33:1" },
         edition_names: { "Extended": "Extended Edition", "Remastered": "Remastered", "Special Edition": "Special Edition", "Criterion": "Criterion Collection" },
@@ -2308,7 +2330,13 @@
         sp_format: "Formato", sp_audio: "Audio", sp_languages: "Idiomas", sp_runtime: "Duración",
         sp_seasons: "Temporadas", sp_episodes: "episodios", sp_released: "Estreno",
         lang_names: { EN: "Inglés", ES: "Español" },
-        har_short: "Llena toda tu TV",
+        har_short: "Llena toda o casi toda tu TV",
+        fit_full: "Llena toda tu TV",
+        fit_most: "Casi llena tu TV · barras delgadas arriba y abajo",
+        fit_pillar: "Más alta que tu TV · barras a los lados",
+        fit_var: "Cambia durante la película · las escenas IMAX llenan tu TV",
+        legend_ratio_title: "Relación de aspecto",
+        legend_ratio: "1.78 llena una TV exacta. Números más altos = barras negras más gruesas.",
         scope_short: "Pantalla ancha, barras negras arriba y abajo",
         picture_names: { "IMAX": "IMAX ampliado", "Open Matte": "Open Matte · más imagen arriba y abajo", "Native": "Relación de aspecto original", "1.33:1 Full IMAX": "IMAX completo 1.33:1" },
         edition_names: { "Extended": "Edición extendida", "Remastered": "Remasterizada", "Special Edition": "Edición especial", "Criterion": "Colección Criterion" },
@@ -2473,7 +2501,7 @@
       { title: "TRON: Ares", year: 2025, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "TRON" },
 
       { title: "Transformers", year: 2007, tag: "Scope", audio: "7.1 Surround", saga: "Transformers" },
-      { title: "Transformers: Revenge of the Fallen", year: 2009, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Transformers" },
+      { title: "Transformers: Revenge of the Fallen", year: 2009, tag: "Scope", audio: "5.1 Surround", saga: "Transformers" },
       { title: "Transformers: Dark of the Moon", year: 2011, tag: "Scope", audio: "7.1 Surround", saga: "Transformers", audioTags: ["EN", "ES"] },
       { title: "Transformers: Age of Extinction", year: 2014, tag: "HAR", audio: "7.1 Dolby Atmos Surround (IMAX)", saga: "Transformers" },
       { title: "Transformers: The Last Knight", year: 2017, tag: "HAR", audio: "5.1 Surround (IMAX)", saga: "Transformers" },
@@ -2510,7 +2538,7 @@
       { title: "Maze Runner: The Death Cure", year: 2018, tag: "HAR", audio: "5.1 Surround (Open Matte)", saga: "Maze Runner", audioTags: ["EN", "ES"] },
 
       { title: "A Quiet Place", year: 2018, tag: "Scope", audio: "7.1 Surround", saga: "A Quiet Place", audioTags: ["EN", "ES"] },
-      { title: "A Quiet Place Part II", year: 2020, tag: "Scope", audio: "5.1 Dolby Atmos Surround", saga: "A Quiet Place" },
+      { title: "A Quiet Place Part II", year: 2020, tag: "HAR", audio: "5.1 Dolby Atmos Surround (IMAX)", saga: "A Quiet Place" },
       { title: "A Quiet Place: Day One", year: 2024, tag: "Scope", audio: "5.1 Surround", saga: "A Quiet Place" },
 
       { title: "Dune: Part One", year: 2021, tag: "Scope", audio: "7.1 Surround", saga: "Dune" },
@@ -2801,12 +2829,223 @@
       "Standalone Films": "url('https://image.tmdb.org/t/p/w500/aDb548BOkFfI4nFm0kx8A3Ezh7H.jpg')"
     };
 
-    // A little TV: HAR fills it, Scope leaves black bars top and bottom.
-    function formatIcon(tag, cls = "fmt-icon") {
-      const picture = tag === "Scope"
-        ? `<rect x="3.2" y="5.6" width="25.6" height="6.8" rx="0.6" fill="currentColor"/>`
-        : `<rect x="3.2" y="3.2" width="25.6" height="11.6" rx="0.6" fill="currentColor"/>`;
+    // Picture shape of each file, measured from the actual videos in Drive (Dec 2026).
+    // A number is the aspect ratio; [a, b] means an IMAX release that switches between the two.
+    // Missing = not measured yet.
+    const RATIOS = {
+      "batman_begins_2005": 2.39,
+      "the_dark_knight_2008": [1.78, 2.39],
+      "the_dark_knight_rises_2012": [1.78, 2.39],
+      "following_1998": 1.33,
+      "memento_2000": 2.39,
+      "insomnia_2002": 2.39,
+      "the_prestige_2006": 2.35,
+      "inception_2010": 2.39,
+      "interstellar_2014": [1.78, 2.39],
+      "dunkirk_2017": [1.78, 2.2],
+      "tenet_2020": [1.78, 2.2],
+      "oppenheimer_2023": [1.78, 2.2],
+      "the_odyssey_2026": 1.78,
+      "iron_man_2008": 1.90,
+      "the_incredible_hulk_2008": 2.35,
+      "iron_man_2_2010": 1.78,
+      "thor_2011": 2.39,
+      "captain_america_the_first_avenger_2011": 2.39,
+      "the_avengers_2012": 1.85,
+      "iron_man_3_2013": 2.39,
+      "thor_the_dark_world_2013": 2.39,
+      "captain_america_the_winter_soldier_2014": 2.39,
+      "avengers_age_of_ultron_2015": 2.39,
+      "doctor_strange_2016": 1.90,
+      "guardians_of_the_galaxy_vol_2_2017": 1.90,
+      "ant_man_and_the_wasp_2018": 1.90,
+      "avengers_infinity_war_2018": 1.90,
+      "black_panther_2018": 1.90,
+      "captain_marvel_2019": 1.90,
+      "avengers_endgame_2019": 1.90,
+      "loki_2021": 2.39,
+      "shang_chi_and_the_legend_of_the_ten_rings_2021": 1.90,
+      "black_panther_wakanda_forever_2022": 1.90,
+      "doctor_strange_in_the_multiverse_of_madness_2022": 1.90,
+      "thor_love_and_thunder_2022": 1.90,
+      "guardians_of_the_galaxy_vol_3_2023": 1.90,
+      "captain_america_brave_new_world_2025": 1.90,
+      "thunderbolts_2025": 2.39,
+      "avengers_endgame_encore_2026": 1.85,
+      "spider_man_2002": 1.85,
+      "spider_man_2_2004": 2.39,
+      "spider_man_3_2007": 2.39,
+      "the_amazing_spider_man_2012": 1.78,
+      "the_amazing_spider_man_2_2014": 2.39,
+      "spider_man_homecoming_2017": 2.39,
+      "spider_man_no_way_home_2021": 1.90,
+      "spider_man_brand_new_day_2026": 1.90,
+      "spider_man_into_the_spider_verse_2018": 2.39,
+      "spider_man_across_the_spider_verse_2023": 2.39,
+      "x_men_2000": 2.39,
+      "x2_x_men_united_2003": 1.78,
+      "x_men_the_last_stand_2006": 1.78,
+      "x_men_origins_wolverine_2009": 1.78,
+      "x_men_first_class_2011": 2.35,
+      "the_wolverine_2013": 2.39,
+      "deadpool_2016": 1.78,
+      "x_men_apocalypse_2016": 2.39,
+      "logan_2017": 1.78,
+      "deadpool_2_2018": 2.39,
+      "dark_phoenix_2019": 2.39,
+      "deadpool_wolverine_2024": 2.39,
+      "venom_2018": 2.39,
+      "venom_let_there_be_carnage_2021": 1.85,
+      "morbius_2022": 2.39,
+      "madame_web_2024": 2.39,
+      "venom_the_last_dance_2024": 2.39,
+      "kraven_the_hunter_2024": 2.39,
+      "man_of_steel_2013": 2.39,
+      "batman_v_superman_dawn_of_justice_2016": [1.78, 2.39],
+      "wonder_woman_2017": 2.39,
+      "aquaman_2018": [1.9, 2.39],
+      "joker_2019": 1.85,
+      "shazam_2019": 2.39,
+      "wonder_woman_1984_2020": 1.90,
+      "the_suicide_squad_2021": 1.90,
+      "zack_snyder_s_justice_league_2021": 1.33,
+      "the_batman_2022": 2.39,
+      "the_flash_2023": 1.90,
+      "joker_folie_deux_2024": 1.90,
+      "superman_2025": 1.90,
+      "supergirl_2026": 2.39,
+      "tron_1982": 2.20,
+      "tron_legacy_2010": [1.78, 2.39],
+      "transformers_2007": 2.39,
+      "transformers_revenge_of_the_fallen_2009": 2.39,
+      "transformers_dark_of_the_moon_2011": 2.39,
+      "transformers_age_of_extinction_2014": [1.9, 2.39],
+      "transformers_the_last_knight_2017": [1.9, 2.39],
+      "transformers_rise_of_the_beasts_2023": 2.39,
+      "the_terminator_1984": 1.78,
+      "terminator_2_judgment_day_1991": 1.78,
+      "terminator_3_rise_of_the_machines_2003": 1.78,
+      "terminator_salvation_2009": 1.78,
+      "terminator_genisys_2015": 2.39,
+      "terminator_dark_fate_2019": 1.78,
+      "the_hunger_games_2012": 2.39,
+      "the_hunger_games_catching_fire_2013": [1.78, 2.39],
+      "the_hunger_games_mockingjay_part_1_2014": 2.39,
+      "the_hunger_games_mockingjay_part_2_2015": 2.39,
+      "the_hunger_games_ballad_of_songbirds_snakes_2023": 2.39,
+      "the_matrix_1999": 1.78,
+      "the_matrix_reloaded_2003": 1.78,
+      "the_matrix_revolutions_2003": 1.78,
+      "the_matrix_resurrections_2021": 2.39,
+      "the_lord_of_the_rings_the_fellowship_of_the_ring_2001": 1.78,
+      "the_lord_of_the_rings_the_two_towers_extended_2002": 2.39,
+      "the_lord_of_the_rings_the_return_of_the_king_extended_2003": 2.39,
+      "the_hobbit_an_unexpected_journey_2012": 2.39,
+      "the_hobbit_the_desolation_of_smaug_2013": 2.39,
+      "the_hobbit_the_battle_of_the_five_armies_2014": 1.78,
+      "the_maze_runner_2014": 1.78,
+      "maze_runner_the_scorch_trials_2015": 1.78,
+      "maze_runner_the_death_cure_2018": 1.78,
+      "a_quiet_place_2018": 2.39,
+      "a_quiet_place_part_ii_2020": 1.90,
+      "a_quiet_place_day_one_2024": 2.39,
+      "dune_part_one_2021": 2.39,
+      "dune_part_two_2024": 2.39,
+      "top_gun_1986": 1.78,
+      "top_gun_maverick_2022": 1.90,
+      "mission_impossible_1996": 2.39,
+      "mission_impossible_2_2000": 2.39,
+      "mission_impossible_iii_2006": 2.39,
+      "mission_impossible_ghost_protocol_2011": [1.78, 2.39],
+      "mission_impossible_rogue_nation_2015": 2.39,
+      "mission_impossible_fallout_2018": 1.90,
+      "mission_impossible_dead_reckoning_part_one_2023": 2.39,
+      "mission_impossible_the_final_reckoning_2025": 1.90,
+      "avatar_extended_2009": 1.78,
+      "avatar_the_way_of_water_2022": 1.85,
+      "avatar_fire_and_ash_2025": 1.85,
+      "twilight_2008": 1.78,
+      "the_twilight_saga_new_moon_2009": 2.39,
+      "the_twilight_saga_eclipse_2010": 2.39,
+      "the_twilight_saga_breaking_dawn_part_1_2011": 2.39,
+      "the_twilight_saga_breaking_dawn_part_2_2012": 2.39,
+      "back_to_the_future_1985": 1.85,
+      "back_to_the_future_part_ii_1989": 1.85,
+      "back_to_the_future_part_iii_1990": 1.85,
+      "jurassic_park_1993": 1.85,
+      "the_lost_world_jurassic_park_1997": 1.85,
+      "jurassic_park_iii_2001": 1.85,
+      "home_alone_1990": 1.85,
+      "home_alone_2_lost_in_new_york_1992": 1.85,
+      "mickey_s_twice_upon_a_christmas_2004": 1.78,
+      "the_polar_express_2004": 2.39,
+      "arthur_christmas_2011": 1.85,
+      "aliens_special_edition_1986": 1.85,
+      "real_steel_2011": 1.78,
+      "oblivion_2013": 1.78,
+      "pacific_rim_2013": 1.78,
+      "star_trek_into_darkness_2013": [1.78, 2.39],
+      "star_wars_the_force_awakens_2015": 2.39,
+      "arrival_2016": 1.78,
+      "stranger_things_2016": 2.00,
+      "blade_runner_2049_2017": 1.78,
+      "alita_battle_angel_2019": 1.78,
+      "nope_2022": [1.78, 2.2],
+      "the_dog_stars_2026": 2.39,
+      "saving_private_ryan_1998": 1.85,
+      "the_hurt_locker_2008": 1.85,
+      "american_sniper_2014": 2.39,
+      "sully_2016": 1.78,
+      "hacksaw_ridge_2016": 2.39,
+      "first_man_2018": [1.78, 2.39],
+      "civil_war_2024": 1.85,
+      "michael_2026": 1.85,
+      "titanic_1997": 1.78,
+      "gladiator_2000": 1.78,
+      "drumline_2002": 1.78,
+      "pride_prejudice_2005": 2.35,
+      "kill_bill_the_whole_bloody_affair_2011": 1.78,
+      "skyfall_2012": 1.78,
+      "sinners_2025": [1.78, 2.76]
+    };
+
+    // How much of the TV the picture covers (1 = all of it). The black bars are drawn
+    // thicker than life so 1.85, 1.90 and 2.39 still look different on a 15px icon.
+    function pictureHeight(ratio) {
+      const bar = Math.max(0, (1 - 1.78 / ratio) / 2);
+      return 1 - 2 * 0.205 * Math.sqrt(bar / 0.128);
+    }
+
+    // A little TV. With a measured ratio the picture takes that shape; without one,
+    // HAR fills it and Scope leaves black bars top and bottom.
+    function formatIcon(tag, cls = "fmt-icon", ratio = null) {
+      const X = 3.2, Y = 3.2, W = 25.6, H = 11.6;
+      const rect = (w, h, extra = "") => `<rect x="${(X + (W - w) / 2).toFixed(2)}" y="${(Y + (H - h) / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="0.6" fill="currentColor"${extra}/>`;
+      let picture;
+      if (Array.isArray(ratio)) {
+        picture = rect(W, H * pictureHeight(ratio[0]), ' opacity="0.45"') + rect(W, H * pictureHeight(ratio[ratio.length - 1]));
+      } else if (ratio && ratio < 1.7) {
+        picture = rect(W * Math.max(0.55, ratio / 1.78), H);
+      } else if (ratio) {
+        picture = rect(W, H * pictureHeight(ratio));
+      } else {
+        picture = rect(W, tag === "Scope" ? 6.8 : H);
+      }
       return `<svg class="${cls}" viewBox="0 0 32 18" aria-hidden="true" focusable="false"><rect x="1" y="1" width="30" height="16" rx="2.5" fill="rgba(0,0,0,0.6)" stroke="currentColor" stroke-width="1.6"/>${picture}</svg>`;
+    }
+
+    const ratioLabel = (ratio, suffix = "") => !ratio ? "" : Array.isArray(ratio)
+      ? ratio.map(r => r.toFixed(2) + suffix).join(" – ")
+      : ratio.toFixed(2) + suffix;
+
+    function fitText(m, tr) {
+      const r = m.ratio;
+      if (!r) return m.tag === "HAR" ? tr.har_short : tr.scope_short;
+      if (Array.isArray(r)) return tr.fit_var;
+      if (r < 1.7) return tr.fit_pillar;
+      if (r <= 1.8) return tr.fit_full;
+      if (r <= 2.05) return tr.fit_most;
+      return tr.scope_short;
     }
 
     const FILTERS = {
@@ -2839,6 +3078,7 @@
       ...m,
       ...parseAudio(m.audio),
       id: m.id || slug(`${m.title}_${m.year}`),
+      ratio: RATIOS[m.id || slug(`${m.title}_${m.year}`)] || null,
       titleEs: TITLES_ES[m.id || slug(`${m.title}_${m.year}`)] || null,
       haystack: normalize(`${m.title} ${m.saga} ${m.year}`)
     }));
@@ -2981,7 +3221,7 @@
     const sectionNote = $("sectionNote");
     const filtersEl = $("filters");
     const legendEl = $("formatLegend");
-    const LEGEND_KEY = "vault_legend_dismissed";
+    const LEGEND_KEY = "vault_legend_dismissed_v2";
     const backBtn = $("backBtn");
     const historyBtn = $("historyBtn");
     const collectionTitle = $("currentCollectionTitle");
@@ -3497,6 +3737,7 @@
           <p class="legend-title">${tr.legend_title}</p>
           <div class="legend-item legend-har">${formatIcon("HAR", "legend-icon")}<div><b>HAR</b><span>${tr.har_short}</span></div></div>
           <div class="legend-item legend-scope">${formatIcon("Scope", "legend-icon")}<div><b>Scope</b><span>${tr.scope_short}</span></div></div>
+          <div class="legend-item legend-ratio"><span class="legend-key legend-num">1.90</span><div><b>${tr.legend_ratio_title}</b><span>${tr.legend_ratio}</span></div></div>
           <div class="legend-item legend-specs"><span class="legend-key">ⓘ</span><div><b>${esc(tr.specs_btn.replace("ⓘ", "").trim())}</b><span>${tr.legend_specs}</span></div></div>
           <button class="legend-close" type="button">${tr.legend_close}</button>
         </div>`;
@@ -3527,7 +3768,7 @@
             <img src="${poster}" alt="" data-poster="${m.id}" class="poster-img" loading="lazy" decoding="async"
               onload="if (!this.src.startsWith('data:')) this.dataset.loaded = '1'">
             <span class="poster-fallback">${esc(titleOf(m))}</span>
-            <span class="badge-float ${m.tag === "HAR" ? "badge-har" : "badge-scope"}">${formatIcon(m.tag)}${m.tag}</span>
+            <span class="badge-float ${m.tag === "HAR" ? "badge-har" : "badge-scope"}">${formatIcon(m.tag, "fmt-icon", m.ratio)}${m.tag}${m.ratio ? `<span class="badge-ratio">${ratioLabel(m.ratio)}</span>` : ""}</span>
             <span class="watched-badge" hidden></span>
             <span class="trailer-hint">${tr.trailer_hint}</span>
           </button>
@@ -3693,8 +3934,8 @@
       const notes = [m.picture && tr.picture_names[m.picture], m.edition && tr.edition_names[m.edition]].filter(Boolean).join(" · ");
       row(tr.sp_format, `
         <div class="fmt-row ${m.tag === "HAR" ? "is-har" : "is-scope"}">
-          ${formatIcon(m.tag, "fmt-big")}
-          <div><b>${m.tag}</b> · ${m.tag === "HAR" ? tr.har_short : tr.scope_short}${notes ? `<div class="dim">${esc(notes)}</div>` : ""}</div>
+          ${formatIcon(m.tag, "fmt-big", m.ratio)}
+          <div><b>${m.tag}</b>${m.ratio ? ` · ${ratioLabel(m.ratio, ":1")}` : ""} · ${fitText(m, tr)}${notes ? `<div class="dim">${esc(notes)}</div>` : ""}</div>
         </div>`);
       row(tr.sp_audio, esc(m.sound));
       row(tr.sp_languages, (m.audioTags || ["EN"]).map(code => tr.lang_names[code] || code).join(", "));
