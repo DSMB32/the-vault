@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.thevault" name="The Vault" version="1.3.2" provider-name="DSMB32">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Movie night votes from The Vault</summary>
+    <description lang="en_GB">Shows tonight's votes and winner from The Vault (dsmb32.github.io/the-vault) and plays the movie straight from Share Movies on the Mac, with an optional intro first. Read-only: voting and picking the winner stay on the website.</description>
+    <platform>all</platform>
+    <assets>
+      <icon>resources/icon.png</icon>
+      <fanart>resources/fanart.jpg</fanart>
+    </assets>
+  </extension>
+</addon>

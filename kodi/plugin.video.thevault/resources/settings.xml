@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings>
+  <category label="The Vault">
+    <setting id="share_url" type="text" label="Share Movies address on the Mac" default="http://192.168.1.37:8080/Movies/"/>
+    <setting id="intro" type="bool" label="Play an intro before the movie" default="true"/>
+    <setting id="intro_match" type="text" label="Intro file name contains" default="Leaf" enable="eq(-1,true)"/>
+    <setting id="site_url" type="text" label="Vault website" default="https://dsmb32.github.io/the-vault/"/>
+  </category>
+</settings>
