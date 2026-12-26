@@ -804,13 +804,14 @@
       justify-content: flex-end;
       align-items: center;
       padding: 1.5rem 1rem;
+      container-type: inline-size;
     }
 
     .saga-logo-text {
       max-width: 100%;
       overflow-wrap: break-word;
-      hyphens: auto;
-      font-size: 1.2rem;
+      /* a long word shrinks to fit the card instead of losing its last letter */
+      font-size: min(var(--title-size, 1.2rem), calc(100cqi / (var(--longest, 1) * 0.8)));
       font-weight: 800;
       color: #fff;
       text-transform: uppercase;
@@ -1931,7 +1932,7 @@
       }
 
       .saga-logo-text {
-        font-size: 0.95rem;
+        --title-size: 0.95rem;
       }
 
       .saga-label {
@@ -3786,6 +3787,8 @@
       return rows.filter(row => row.sagas.length);
     }
 
+    const longestWord = text => Math.max(...text.split(/[\s-]+/).map(word => word.length));
+
     function sagaCardHTML(name) {
       const tr = t();
       const count = sagasMap[name].length;
@@ -3796,7 +3799,7 @@
           <span class="saga-votes" hidden></span>
           ${hubOf(name)?.countdown && daysUntil(DOOMSDAY_DATE) > 0 ? `<span class="saga-flag">${tr.doomsday_badge(daysUntil(DOOMSDAY_DATE))}</span>` : ""}
           <span class="saga-overlay">
-            <span class="saga-logo-text">${esc(sagaName(name))}</span>
+            <span class="saga-logo-text" style="--longest: ${longestWord(sagaName(name))}">${esc(sagaName(name))}</span>
             <span class="saga-label">${tr.collection_label} · ${films}</span>
           </span>
         </button>`;
@@ -3916,7 +3919,7 @@
           <span class="saga-bg" data-section-bg="${sec.key}" style="background-image: ${cover ? `url('${cover}')` : "none"};"></span>
           <span class="saga-votes" hidden></span>
           <span class="saga-overlay">
-            <span class="saga-logo-text">${esc(sec.label(tr))}</span>
+            <span class="saga-logo-text" style="--longest: ${longestWord(sec.label(tr))}">${esc(sec.label(tr))}</span>
             <span class="saga-label">${sec.years || yearSpan(list)} · ${films}</span>
           </span>
         </button>`;
