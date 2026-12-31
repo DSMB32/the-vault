@@ -3,7 +3,13 @@
   <category label="The Vault">
     <setting id="share_url" type="text" label="Share Movies address on the Mac" default="http://192.168.1.37:8080/Movies/"/>
     <setting id="intro" type="bool" label="Play an intro before the movie" default="true"/>
-    <setting id="intro_match" type="text" label="Intro file name contains" default="Leaf" enable="eq(-1,true)"/>
+    <setting id="atmos_intros" type="text" label="Intros before Dolby Atmos movies (one is picked at random)" default="Leaf, Unfold" enable="eq(-1,true)"/>
+    <setting id="imax_intros" type="text" label="Intros before IMAX movies (half the time if they're Atmos too)" default="IMAX Cinema Reimagined" enable="eq(-2,true)"/>
+    <setting id="other_intros" type="text" label="Intros before other movies" default="Spheres v2" enable="eq(-3,true)"/>
+    <setting id="marvel" type="bool" label="Play Infinity Vision before Marvel movies (can't be skipped)" default="true"/>
+    <setting id="marvel_intro" type="text" label="Name of the Infinity Vision video" default="Infinity Vision" enable="eq(-1,true)"/>
+    <setting id="marvel_sagas" type="text" label="Collections that get it" default="Marvel Cinematic Universe" enable="eq(-2,true)"/>
+    <setting id="audio_language" type="text" label="Audio language you picked last" default="" visible="false"/>
     <setting id="site_url" type="text" label="Vault website" default="https://dsmb32.github.io/the-vault/"/>
   </category>
 </settings>

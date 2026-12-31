@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+<defaultcontrol always="true">300</defaultcontrol>
+<controls>
+<control type="group"><animation effect="fade" start="0" end="100" time="400">WindowOpen</animation><animation effect="fade" start="100" end="0" time="250">WindowClose</animation><control type="button" id="300"><left>1490</left><top>918</top><width>340</width><height>76</height><texturefocus colordiffuse="F2F8FAFC">pill.png</texturefocus><texturenofocus colordiffuse="B3090A0F">pill.png</texturenofocus><label>[B]Skip Intro[/B]</label><font>font30_title</font><textcolor>FFF8FAFC</textcolor><focusedcolor>FF090A0F</focusedcolor><align>center</align><aligny>center</aligny></control></control>
+</controls>
+</window>

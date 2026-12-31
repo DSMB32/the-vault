@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window type="dialog">
+<defaultcontrol always="true">300</defaultcontrol>
+<controls>
+<control type="button" id="300"><left>0</left><top>0</top><width>1</width><height>1</height><texturefocus colordiffuse="00FFFFFF">white.png</texturefocus><texturenofocus colordiffuse="00FFFFFF">white.png</texturenofocus></control>
+</controls>
+</window>
