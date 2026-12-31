@@ -1100,17 +1100,24 @@
       display: none;
     }
 
-    .badge-float {
+    .badge-stack {
       position: absolute;
       top: 8px;
       left: 8px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .badge-float {
       font-size: 0.7rem;
       font-weight: 800;
       padding: 0.25rem 0.5rem;
       border-radius: 6px;
       backdrop-filter: blur(8px);
       letter-spacing: 0.02em;
-      z-index: 10;
     }
 
     .badge-float {
@@ -1142,6 +1149,10 @@
       display: flex;
       align-items: center;
       gap: 0.6rem;
+    }
+
+    .fmt-row + .fmt-row {
+      margin-top: 0.5rem;
     }
 
     .fmt-big {
@@ -2271,7 +2282,7 @@
         flip_back: "↩ Back",
         specs_loading: "Loading details…",
         specs_error: "Couldn't load the details. Check your connection and try again.",
-        sp_format: "Format", sp_audio: "Audio", sp_languages: "Languages", sp_runtime: "Runtime",
+        sp_format: "Format", sp_versions: "Versions", sp_audio: "Audio", sp_languages: "Languages", sp_runtime: "Runtime",
         sp_seasons: "Seasons", sp_episodes: "episodes", sp_released: "Released",
         lang_names: { EN: "English", ES: "Spanish (Latin America)" },
         har_short: "Fills all or almost all of your TV",
@@ -2384,7 +2395,7 @@
         flip_back: "↩ Volver",
         specs_loading: "Cargando detalles…",
         specs_error: "No se pudieron cargar los detalles. Revisa tu conexión e intenta de nuevo.",
-        sp_format: "Formato", sp_audio: "Audio", sp_languages: "Idiomas", sp_runtime: "Duración",
+        sp_format: "Formato", sp_versions: "Versiones", sp_audio: "Audio", sp_languages: "Idiomas", sp_runtime: "Duración",
         sp_seasons: "Temporadas", sp_episodes: "episodios", sp_released: "Estreno",
         lang_names: { EN: "Inglés", ES: "Español latino" },
         har_short: "Llena toda o casi toda tu TV",
@@ -3120,6 +3131,20 @@
       "captain_america_civil_war_2016": [1.90, 2.39]
     };
 
+    // Movies kept in more than one format, tallest picture first. One card, one vote:
+    // the card shows a badge per version and turns up under each format's filter.
+    const VERSIONS = {
+      "the_amazing_spider_man_2012": [
+        { tag: "HAR", ratio: 1.78, picture: "Open Matte", minutes: 136 },
+        { tag: "Scope", ratio: 2.39, minutes: 136 }
+      ],
+      "spider_man_brand_new_day_2026": [
+        { tag: "HAR", ratio: 1.90, picture: "IMAX", minutes: 145 },
+        { tag: "Scope", ratio: 2.39, edition: "Extended", minutes: 152 }
+      ]
+    };
+    const versionsOf = (m) => VERSIONS[m.id] || [m];
+
     // How much of the TV the picture covers (1 = all of it). The black bars are drawn
     // thicker than life so 1.85, 1.90 and 2.39 still look different on a 15px icon.
     function pictureHeight(ratio) {
@@ -3160,8 +3185,8 @@
     }
 
     const FILTERS = {
-      har: { label: "f_har", test: (m) => m.tag === "HAR", excludes: "scope" },
-      scope: { label: "f_scope", test: (m) => m.tag === "Scope", excludes: "har" },
+      har: { label: "f_har", test: (m) => versionsOf(m).some(v => v.tag === "HAR"), excludes: "scope" },
+      scope: { label: "f_scope", test: (m) => versionsOf(m).some(v => v.tag === "Scope"), excludes: "har" },
       atmos: { label: "f_atmos", test: (m) => m.audio.includes("Atmos") },
       dual: { label: "f_dual", test: (m) => (m.audioTags || []).includes("ES") },
       unwatched: { label: "f_unwatched", test: (m) => !watchedMap[m.id] }
@@ -3891,7 +3916,7 @@
             <img src="${poster}" alt="" data-poster="${m.id}" class="poster-img" loading="lazy" decoding="async"
               onload="if (!this.src.startsWith('data:')) this.dataset.loaded = '1'">
             <span class="poster-fallback">${esc(titleOf(m))}</span>
-            <span class="badge-float ${m.tag === "HAR" ? "badge-har" : "badge-scope"}">${formatIcon(m.tag, "fmt-icon", m.ratio)}${m.tag}${m.ratio ? `<span class="badge-ratio">${ratioLabel(m.ratio)}</span>` : ""}</span>
+            <span class="badge-stack">${versionsOf(m).map(v => `<span class="badge-float ${v.tag === "HAR" ? "badge-har" : "badge-scope"}">${formatIcon(v.tag, "fmt-icon", v.ratio)}${v.tag}${v.ratio ? `<span class="badge-ratio">${ratioLabel(v.ratio)}</span>` : ""}</span>`).join("")}</span>
             <span class="watched-badge" hidden></span>
             <span class="trailer-hint">${tr.trailer_hint}</span>
           </button>
@@ -4055,17 +4080,20 @@
       const tr = t();
       const rows = [];
       const row = (label, value) => { if (value) rows.push(`<dt>${label}</dt><dd>${value}</dd>`); };
-      const notes = [m.picture && tr.picture_names[m.picture], m.edition && tr.edition_names[m.edition]].filter(Boolean).join(" · ");
-      row(tr.sp_format, `
-        <div class="fmt-row ${m.tag === "HAR" ? "is-har" : "is-scope"}">
-          ${formatIcon(m.tag, "fmt-big", m.ratio)}
-          <div><b>${m.tag}</b>${m.ratio ? ` · ${ratioLabel(m.ratio, ":1")}` : ""} · ${fitText(m, tr)}${notes ? `<div class="dim">${esc(notes)}</div>` : ""}</div>
-        </div>`);
+      const versions = versionsOf(m);
+      row(versions.length > 1 ? tr.sp_versions : tr.sp_format, versions.map(v => {
+        const notes = [v.picture && tr.picture_names[v.picture], v.edition && tr.edition_names[v.edition], v.minutes && formatRuntime(v.minutes).replace(" ", "\u00a0")].filter(Boolean).join(" · ");
+        return `
+        <div class="fmt-row ${v.tag === "HAR" ? "is-har" : "is-scope"}">
+          ${formatIcon(v.tag, "fmt-big", v.ratio)}
+          <div><b>${v.tag}</b>${v.ratio ? ` · ${ratioLabel(v.ratio, ":1")}` : ""} · ${fitText(v, tr)}${notes ? `<div class="dim">${esc(notes)}</div>` : ""}</div>
+        </div>`;
+      }).join(""));
       row(tr.sp_audio, esc(m.sound));
       row(tr.sp_languages, (m.audioTags || ["EN"]).map(code => tr.lang_names[code] || code).join(", "));
       const runtime = spec?.runtime || (freshDetails(m) || detailsCache[m.id])?.runtime;
       if (spec?.tv) row(tr.sp_seasons, spec.seasons ? `${spec.seasons}${spec.episodes ? ` · ${spec.episodes} ${tr.sp_episodes}` : ""}` : "");
-      else row(tr.sp_runtime, runtime ? formatRuntime(runtime) : "");
+      else if (versions.length === 1) row(tr.sp_runtime, runtime ? formatRuntime(runtime) : "");
       row(tr.sp_released, spec?.date ? formatLongDate(spec.date) : "");
       return `
         <div>
@@ -4595,7 +4623,7 @@
       if (!movie) return;
       const tr = t();
       $("winnerTitle").textContent = titleOf(movie);
-      const baseMeta = `${movie.year} • ${movie.sound} • ${movie.tag}`;
+      const baseMeta = `${movie.year} • ${movie.sound} • ${versionsOf(movie).map(v => v.tag).join(" / ")}`;
       const metaEl = $("winnerMeta");
       metaEl.textContent = baseMeta;
       $("winnerVotes").textContent = `${tr.won_with} ${plural(votes, tr.pick_singular, tr.pick_plural)}! ${wasTie ? tr.tie_breaker : ""}`.trim();
